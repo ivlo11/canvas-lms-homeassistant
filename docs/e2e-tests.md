@@ -1,6 +1,6 @@
 # End-to-end tests
 
-The end-to-end tests run the integration in a real Home Assistant container and check the courses card in a real browser. They live in `e2e/`, and need only Docker and Node.js, so a CI pipeline can run them the same way as a developer.
+The end-to-end tests run the integration in a real Home Assistant container and check the courses card in a real browser. They live in `e2e/`, need only Docker and Node.js, and run in GitHub Actions as part of [CI](ci-cd.md), once per Home Assistant version in the workflow's matrix.
 
 They cover what unit tests can't: how Home Assistant loads the card while it starts, the custom element registry race in Home Assistant 2026.8 to 2026.10, and the card's cleanup when the integration is removed.
 
@@ -59,3 +59,7 @@ To check a test against the integration as it was before a change:
 git archive HEAD custom_components/canvas_lms_edu | tar -x -C /tmp/before
 INTEGRATION_DIR=/tmp/before/custom_components/canvas_lms_edu HA_VERSION=2026.10.4 npx playwright test -g restarts
 ```
+
+## In GitHub Actions
+
+`.github/workflows/e2e.yml` runs the tests. CI calls it after the Python and card jobs pass, and so does a release; it can also be run by hand. The matrix holds 2026.10.4, which has the registry race, and 2026.11.2, which doesn't. Running the workflow by hand takes an extra `ha_version`, to try a new release before adding it to the matrix. A failed job uploads the Playwright report and traces. See [CI/CD](ci-cd.md).

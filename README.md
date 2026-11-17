@@ -1,5 +1,7 @@
 # Canvas LMS for Home Assistant
 
+[![CI](https://github.com/ivlo11/canvas-lms-homeassistant/actions/workflows/ci.yml/badge.svg)](https://github.com/ivlo11/canvas-lms-homeassistant/actions/workflows/ci.yml)
+
 A Home Assistant custom integration that shows which Canvas assignments a student has not turned in yet.
 
 ## What it does
@@ -91,4 +93,4 @@ uv run pytest --cov
 uv run ruff check . && uv run ruff format --check .
 ```
 
-The dashboard card has its own source and tests in `frontend/`; see [docs/frontend-development.md](docs/frontend-development.md). End-to-end tests run the integration in Home Assistant containers; see [docs/e2e-tests.md](docs/e2e-tests.md).
+The dashboard card has its own source and tests in `frontend/`; see [docs/frontend-development.md](docs/frontend-development.md). End-to-end tests run the integration in Home Assistant containers; see [docs/e2e-tests.md](docs/e2e-tests.md). CI checks every pull request and publishes releases; see [docs/ci-cd.md](docs/ci-cd.md).

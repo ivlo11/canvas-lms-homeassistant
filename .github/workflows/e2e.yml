@@ -1,0 +1,59 @@
+# End-to-end tests: the courses card in real Home Assistant containers, against
+# a stub Canvas. Called by CI and Release, or run by hand. See docs/e2e-tests.md.
+name: End-to-end tests
+
+on:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      ha_version:
+        description: "Also test this Home Assistant image tag, for example 2026.12.0"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: Home Assistant ${{ matrix.ha_version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # 2026.10 has the custom element registry race; 2026.11 fixed it.
+        ha_version: ["2026.10.4", "2026.11.2"]
+        include:
+          - ha_version: ${{ inputs.ha_version || '2026.11.2' }}
+    defaults:
+      run:
+        working-directory: e2e
+    env:
+      CI: "1"
+      HA_VERSION: ${{ matrix.ha_version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: Install test dependencies
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Pull images
+        run: docker compose pull --quiet
+      - name: Type-check the tests
+        run: npm run typecheck
+      - name: Run the end-to-end tests
+        run: npx playwright test
+      - name: Upload the report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report-${{ matrix.ha_version }}
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 14

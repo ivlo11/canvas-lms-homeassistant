@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-from types import SimpleNamespace
 
 import aiohttp
 from canvas_lms_python_client.exceptions import (
@@ -11,7 +10,7 @@ from canvas_lms_python_client.exceptions import (
     ServiceException,
     UnauthorizedException,
 )
-from canvas_lms_python_client.models import Course, Submission
+from canvas_lms_python_client.models import Assignment, Course, Submission
 import pytest
 
 from custom_components.canvas_lms_edu.api import (
@@ -516,8 +515,9 @@ def test_expects_online_submission(
     types: list[str], quiz: bool, expected: bool
 ) -> None:
     """Only no-online types on their own, or no types, expect nothing online."""
-    # The client's enum has no wiki_page, so the assignment is not validated.
-    assignment = SimpleNamespace(submission_types=types, is_quiz_lti_assignment=quiz)
+    assignment = Assignment.from_dict(
+        {"submission_types": types, "is_quiz_lti_assignment": quiz}
+    )
     assert expects_online_submission(assignment) is expected
 
 
@@ -633,11 +633,6 @@ def test_canvas_missing_flag_is_not_read() -> None:
 
 async def test_graded_zero_online_assignment_is_collected(canvas: FakeCanvas) -> None:
     """Online work graded 0 without being turned in is collected as missing."""
-    # Canvas lists only active submissions and the client refuses "deleted",
-    # so a deleted row is set on an already built model.
-    deleted = Submission.from_dict(submission(57)).model_copy(
-        update={"workflow_state": "deleted"}
-    )
     canvas.submissions[(101, ALICE["id"])] = [
         submission(
             54,
@@ -655,7 +650,7 @@ async def test_graded_zero_online_assignment_is_collected(canvas: FakeCanvas) ->
             score=8,
             submission_types=["on_paper"],
         ),
-        deleted,
+        submission(57, workflow_state="deleted"),
     ]
     client = await CanvasClient.async_create(URL, ALICE_TOKEN)
     data = await client.async_get_student_data(ALICE_USER)

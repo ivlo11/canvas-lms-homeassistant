@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 import logging
+from typing import Any
 
 import aiohttp
 from canvas_lms_python_client.exceptions import ServiceException
@@ -16,6 +17,7 @@ from pytest_homeassistant_custom_component.common import (
 
 from custom_components.canvas_lms_edu.const import DOMAIN, UPDATE_INTERVAL
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
+from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
@@ -211,3 +213,111 @@ async def test_forbidden_course_does_not_fail_refresh(
     await setup_entry(hass, parent_entry)
     assert parent_entry.state is ConfigEntryState.LOADED
     assert hass.states.get(SENSOR).state == "3"
+
+
+TURNED_IN = {"workflow_state": "submitted", "submitted_at": "2026-11-01T00:00:00Z"}
+
+
+def _raw(
+    assignment_id: int,
+    *,
+    submission_types: list[str] | None = None,
+    grading_type: str | None = None,
+    submission_type: str | None = None,
+    **kwargs: Any,
+) -> dict[str, Any]:
+    """Return a raw submission payload with the fields the fixture leaves out."""
+    data = submission(assignment_id, submission_types=submission_types, **kwargs)
+    if grading_type is not None:
+        data["assignment"]["grading_type"] = grading_type
+    if submission_type is not None:
+        data["submission_type"] = submission_type
+    return data
+
+
+@pytest.mark.parametrize(
+    ("payload", "collected"),
+    [
+        (_raw(60, submission_types=["not_graded"], grading_type="not_graded"), True),
+        (
+            _raw(
+                61,
+                submission_types=["discussion_topic"],
+                submission_type="discussion_topic",
+                **TURNED_IN,
+            ),
+            False,
+        ),
+        (
+            _raw(
+                62,
+                submission_types=["external_tool"],
+                submission_type="external_tool",
+                **TURNED_IN,
+            ),
+            False,
+        ),
+        (
+            _raw(
+                63,
+                submission_types=["external_tool"],
+                submission_type="basic_lti_launch",
+                **TURNED_IN,
+            ),
+            False,
+        ),
+        (
+            _raw(
+                64,
+                submission_types=["online_upload", "peer_review"],
+                submission_type="peer_review",
+                **TURNED_IN,
+            ),
+            False,
+        ),
+        (_raw(65, submission_types=["wiki_page"]), True),
+        (_raw(66, submission_types=["wiki_page"], **TURNED_IN), False),
+        (_raw(67, submission_types=["online_upload", "peer_review"]), True),
+        (_raw(68, submission_types=["attendance"]), True),
+        (_raw(69, submission_types=["ams"]), True),
+        (_raw(70, workflow_state="deleted"), False),
+    ],
+    ids=[
+        "not-graded-assignment",
+        "turned-in-discussion",
+        "external-tool-submission",
+        "lti-launch-submission",
+        "peer-review-submission",
+        "page-assignment",
+        "turned-in-page-assignment",
+        "peer-review-assignment",
+        "attendance-assignment",
+        "ams-assignment",
+        "deleted-submission",
+    ],
+)
+async def test_every_canvas_value_is_read(
+    hass: HomeAssistant,
+    canvas: FakeCanvas,
+    parent_entry: MockConfigEntry,
+    payload: dict[str, Any],
+    collected: bool,
+) -> None:
+    """Each grading type, submission type and state Canvas sends is read.
+
+    The payloads go through the client's own validation, and each assignment
+    is collected or left out by the usual rules.
+    """
+    canvas.submissions[(101, ALICE["id"])] = [payload]
+    await setup_entry(hass, parent_entry)
+    assert parent_entry.state is ConfigEntryState.LOADED
+    coordinator = parent_entry.runtime_data
+    assert coordinator.last_update_success is True
+    algebra = [
+        i for i in coordinator.data[ALICE["id"]].assignments if i.course_id == 101
+    ]
+    expected = [payload["assignment_id"]] if collected else []
+    assert [i.assignment_id for i in algebra] == expected
+    state = hass.states.get(SENSOR).state
+    assert state != STATE_UNAVAILABLE
+    assert int(state) == len(expected) + 3

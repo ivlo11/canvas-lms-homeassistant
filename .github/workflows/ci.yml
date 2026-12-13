@@ -16,6 +16,9 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Jobs run in three stages, and a failure stops the later ones: the
+# Python, card and OpenSpec checks; then Home Assistant's and HACS's
+# validation; then the end-to-end tests.
 jobs:
   python:
     name: Python tests and lint
@@ -55,8 +58,10 @@ jobs:
       - name: The committed bundle is a fresh build
         run: npm run check:bundle
 
+  # Stage 2: runs only when every stage 1 job (python, frontend, openspec) passes.
   hassfest:
     name: Home Assistant validation
+    needs: [python, frontend, openspec]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -65,6 +70,7 @@ jobs:
 
   hacs:
     name: HACS validation
+    needs: [python, frontend, openspec]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -88,5 +94,6 @@ jobs:
 
   e2e:
     name: End-to-end
-    needs: [python, frontend]
+    # Stage 3: runs only when both stage 2 validations pass.
+    needs: [hassfest, hacs]
     uses: ./.github/workflows/e2e.yml

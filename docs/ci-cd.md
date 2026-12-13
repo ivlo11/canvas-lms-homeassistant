@@ -13,7 +13,15 @@ GitHub Actions checks every change and publishes releases. The workflows are in 
 | Home Assistant validation | [hassfest](https://developers.home-assistant.io/blog/2020/04/16/hassfest/): the manifest, translations and services, as Home Assistant checks them. |
 | HACS validation | [HACS's action](https://hacs.xyz/docs/publish/action/) for an integration repository. The brands check is skipped until the integration is in home-assistant/brands. |
 | OpenSpec specs | `openspec validate --all --strict` on the specs and the open changes, with the CLI pinned to the version used locally. |
-| End-to-end | After the Python and card jobs pass, `e2e.yml` runs the [end-to-end tests](e2e-tests.md) on each Home Assistant version in its matrix. |
+| End-to-end | `e2e.yml` runs the [end-to-end tests](e2e-tests.md) on each Home Assistant version in its matrix. |
+
+The jobs run in three stages, and a failure stops the stages after it:
+
+1. Python tests and lint, Card tests and bundle, and OpenSpec specs.
+2. Home Assistant validation and HACS validation, once every stage 1 job passes.
+3. End-to-end, once both validations pass.
+
+A job that doesn't run because an earlier stage failed shows as skipped.
 
 To require these checks before merging, add them to `main`'s branch protection in the repository settings.
 

@@ -47,6 +47,8 @@ HACS offers the new release to users from the tag. `hacs.json` doesn't set `zip_
 
 ## Pushing workflow changes
 
+Check workflow edits locally with `uv run actionlint`, from the dev dependencies. It also checks `run:` scripts when `shellcheck` is installed.
+
 GitHub only accepts changes under `.github/workflows/` from a token with the `workflow` scope. If a push is refused for that, refresh the GitHub CLI login with the scope, or push over SSH:
 
 ```bash

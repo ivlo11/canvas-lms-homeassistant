@@ -62,4 +62,4 @@ INTEGRATION_DIR=/tmp/before/custom_components/canvas_lms_edu HA_VERSION=2026.10.
 
 ## In GitHub Actions
 
-`.github/workflows/e2e.yml` runs the tests. CI calls it after the Python and card jobs pass, and so does a release; it can also be run by hand. The matrix holds 2026.10.4, which has the registry race, and 2026.11.2, which doesn't. Running the workflow by hand takes an extra `ha_version`, to try a new release before adding it to the matrix. A failed job uploads the Playwright report and traces. See [CI/CD](ci-cd.md).
+`.github/workflows/e2e.yml` runs the tests. CI calls it after the Python and card jobs pass, and so does a release; it can also be run by hand. The matrix holds 2026.10.4, which has the registry race, 2026.11.2, which doesn't, and `stable`, the newest release. The tests read the version a running instance reports, so a tag such as `stable` is judged by its real version. Running the workflow by hand takes an extra `ha_version`, to try a new release before adding it to the matrix. A failed job uploads the Playwright report and traces. See [CI/CD](ci-cd.md).

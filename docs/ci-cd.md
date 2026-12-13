@@ -19,7 +19,7 @@ To require these checks before merging, add them to `main`'s branch protection i
 
 ## End-to-end tests
 
-`e2e.yml` is called by CI and Release, and can be run by hand. Its matrix holds 2026.10.4, which has the custom element registry race, and 2026.11.2, which doesn't. Run by hand, it takes an extra `ha_version`, to try a new Home Assistant release before adding it to the matrix. A failed job uploads the Playwright report and traces for 14 days.
+`e2e.yml` is called by CI and Release, and can be run by hand. Its matrix holds 2026.10.4, which has the custom element registry race, 2026.11.2, which doesn't, and `stable`, the newest Home Assistant release, so a release that breaks the card fails CI before the pins are updated. Run by hand, it takes an extra `ha_version`, to try a new Home Assistant release before adding it to the matrix. A failed job uploads the Playwright report and traces for 14 days.
 
 ## Releases
 

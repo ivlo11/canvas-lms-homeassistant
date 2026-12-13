@@ -10,7 +10,6 @@ import {
   DOMAIN,
   EXTRA_MODULE_PATH,
   HA_URL,
-  HA_VERSION,
   LOCAL_PATH,
   UI_DASHBOARD,
   YAML_DASHBOARD,
@@ -25,7 +24,8 @@ import {
 
 const DASHBOARDS = { ui: `/${UI_DASHBOARD}/canvas`, yaml: `/${YAML_DASHBOARD}/0` } as const;
 const REPAIR_LOG = "again in the dashboard's registry";
-const RACE_FIXED = versionAtLeast(2026, 11);
+const HA_RUNNING_VERSION = readState().haVersion;
+const RACE_FIXED = versionAtLeast(HA_RUNNING_VERSION, 2026, 11);
 
 const extraModule = new RegExp(`/${DOMAIN}/frontend/`);
 const localCopy = new RegExp(`/local/${DOMAIN}/`);
@@ -155,7 +155,7 @@ test("a cold reload on a slow network renders the card and opens its editor", as
 
   note(
     "registry repairs",
-    `Home Assistant ${HA_VERSION}: ${firstLoad.length} on the first load, ${repairs.length} on the cold reload`,
+    `Home Assistant ${HA_RUNNING_VERSION}: ${firstLoad.length} on the first load, ${repairs.length} on the cold reload`,
   );
   if (RACE_FIXED) {
     expect([...firstLoad, ...repairs]).toEqual([]);

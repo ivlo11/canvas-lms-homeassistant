@@ -22,7 +22,9 @@ jobs:
       fail-fast: false
       matrix:
         # 2026.10 has the custom element registry race; 2026.11 fixed it.
-        ha_version: ["2026.10.4", "2026.11.2"]
+        # stable is the newest Home Assistant release, so a new release that
+        # breaks the card shows up here before the pins are updated.
+        ha_version: ["2026.10.4", "2026.11.2", "stable"]
         include:
           - ha_version: ${{ inputs.ha_version || '2026.11.2' }}
     defaults:

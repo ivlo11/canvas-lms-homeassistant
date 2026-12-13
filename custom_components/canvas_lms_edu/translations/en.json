@@ -8,7 +8,7 @@
     "error": {
       "cannot_connect": "Could not reach Canvas at that URL.",
       "invalid_auth": "Canvas rejected the access token.",
-      "invalid_url": "Enter the web address of your Canvas site, for example https://school.instructure.com.",
+      "invalid_url": "Enter the web address of your Canvas site, for example {example_url}.",
       "unknown": "Unexpected error. Check the Home Assistant log for details."
     },
     "step": {
@@ -29,7 +29,7 @@
         },
         "data_description": {
           "access_token": "A token created in Canvas under Account > Settings > New access token. It can belong to a student or to an observer such as a parent.",
-          "url": "The web address of your Canvas site, for example https://school.instructure.com."
+          "url": "The web address of your Canvas site, for example {example_url}."
         }
       }
     }

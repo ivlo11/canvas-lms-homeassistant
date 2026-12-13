@@ -24,13 +24,14 @@ export default async function globalSetup(): Promise<void> {
   compose("up", "--detach", "homeassistant");
 
   const tokens = await onboard();
-  await waitForRunning(tokens.accessToken);
+  const haVersion = await waitForRunning(tokens.accessToken);
+  console.log(`Home Assistant ${HA_VERSION} is version ${haVersion}`);
   const { entryId, deviceId } = await addCanvasEntry(tokens.accessToken);
 
   await saveUiDashboard(tokens.accessToken, deviceId);
   writeYamlDashboard(deviceId);
 
-  const state: State = { ...tokens, entryId, deviceId };
+  const state: State = { ...tokens, entryId, deviceId, haVersion };
   writeFileSync(STATE, JSON.stringify(state));
   writeStorageState(state);
 

@@ -30,11 +30,14 @@ export interface State {
   expiresIn: number;
   entryId: string;
   deviceId: string;
+  /** The version the running instance reports, even when HA_VERSION is a tag such as "stable". */
+  haVersion: string;
 }
 
-/** Whether `HA_VERSION` is at least `year.month`. */
-export function versionAtLeast(year: number, month: number): boolean {
-  const [y, m] = HA_VERSION.split(".").map(Number);
+/** Whether a Home Assistant version such as "2026.11.2" is at least `year.month`. */
+export function versionAtLeast(version: string, year: number, month: number): boolean {
+  const [y, m] = version.split(".").map(Number);
+  if (Number.isNaN(y) || Number.isNaN(m)) throw new Error(`Not a Home Assistant version: ${version}`);
   return y > year || (y === year && m >= month);
 }
 
@@ -97,10 +100,11 @@ export async function api<T = unknown>(
 }
 
 /** Wait until Home Assistant reports it has fully started. */
-export async function waitForRunning(token: string): Promise<void> {
-  await waitFor("Home Assistant to start", async () => {
-    const config = await api<{ state: string }>(token, "/api/config");
-    return config.state === "RUNNING" ? true : undefined;
+/** Wait until Home Assistant is running; return the version it reports. */
+export async function waitForRunning(token: string): Promise<string> {
+  return await waitFor("Home Assistant to start", async () => {
+    const config = await api<{ state: string; version: string }>(token, "/api/config");
+    return config.state === "RUNNING" ? config.version : undefined;
   });
 }
 

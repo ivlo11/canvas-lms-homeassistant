@@ -124,6 +124,11 @@ async def test_user_invalid_url(hass: HomeAssistant, canvas: FakeCanvas) -> None
     result = await _submit(hass, "ftp://canvas.example.edu", PARENT_TOKEN)
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {CONF_URL: "invalid_url"}
+    # The hint and error name an example URL through a placeholder, which
+    # hassfest requires instead of a URL in strings.json.
+    assert result["description_placeholders"] == {
+        "example_url": "https://school.instructure.com"
+    }
     _assert_translated(result)
     assert not canvas.calls
 

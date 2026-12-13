@@ -26,6 +26,9 @@ from .api import (
 )
 from .const import CONF_USER_ID, DOMAIN, LOGGER
 
+# Shown in the URL hint and error; Home Assistant doesn't allow URLs in strings.
+EXAMPLE_URL = "https://school.instructure.com"
+
 _TOKEN_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
 USER_SCHEMA = vol.Schema(
@@ -94,6 +97,7 @@ class CanvasConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(USER_SCHEMA, user_input),
             errors=errors,
+            description_placeholders={"example_url": EXAMPLE_URL},
         )
 
     async def async_step_reauth(

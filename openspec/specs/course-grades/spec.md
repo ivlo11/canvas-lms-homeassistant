@@ -88,8 +88,8 @@ A course grade sensor SHALL expose how many assignments the student has not turn
 - **THEN** the sensor exposes an unsubmitted count of 5 and a missing count of 2
 
 #### Scenario: Missing work graded 0
-- **WHEN** the student has one past-due online assignment in a course that was graded 0 without being turned in
-- **THEN** the sensor exposes an unsubmitted count of 1 and a missing count of 1
+- **WHEN** the student has one past-due online assignment in a course that a teacher graded 0 without it being turned in
+- **THEN** the sensor exposes an unsubmitted count of 1 and a missing count of 0
 
 #### Scenario: Course with nothing owed
 - **WHEN** the student has no unsubmitted assignments in a course

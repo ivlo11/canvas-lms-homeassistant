@@ -6,7 +6,7 @@ Defines which Canvas assignments count as not turned in for each student, what i
 ## Requirements
 
 ### Requirement: Unsubmitted assignments are collected per student
-For each student of an entry, the integration SHALL collect every assignment in the student's active courses that the student has not turned in. An assignment is not turned in when Canvas records no submission time for the student, and either the student's submission has not been graded or the assignment expects an online submission.
+For each student of an entry, the integration SHALL collect every assignment in the student's active courses that the student has not turned in. An assignment is turned in when Canvas records a submission time for the student. Without one, graded work also counts as turned in when the assignment does not expect an online submission, or when Canvas does not report it missing and its score is above 0 or it is worth 0 points. Any other assignment is not turned in.
 
 #### Scenario: Student with unsubmitted work in several courses
 - **WHEN** a student has unsubmitted assignments in more than one active course
@@ -17,15 +17,27 @@ For each student of an entry, the integration SHALL collect every assignment in 
 - **THEN** that assignment is not collected
 
 #### Scenario: Online assignment graded without being turned in
-- **WHEN** a teacher grades a past-due online assignment 0 and Canvas records no submission time for the student
+- **WHEN** a teacher grades a past-due online assignment worth points 0 and Canvas records no submission time for the student
 - **THEN** that assignment is collected
+
+#### Scenario: Online assignment handed in another way
+- **WHEN** a teacher grades an online assignment 9 out of 10, Canvas records no submission time, and Canvas does not report it missing
+- **THEN** that assignment is not collected
+
+#### Scenario: Partial credit for missing work
+- **WHEN** Canvas's late policy automatically gives an online assignment a score above 0 and Canvas still reports it missing
+- **THEN** that assignment is collected
+
+#### Scenario: Assignment worth no points
+- **WHEN** a teacher grades an online assignment worth 0 points 0, Canvas records no submission time, and Canvas does not report it missing
+- **THEN** that assignment is not collected
 
 #### Scenario: On-paper assignment graded
 - **WHEN** a teacher grades an on-paper assignment and Canvas records no submission time for the student
 - **THEN** that assignment is not collected
 
 #### Scenario: New quiz graded without being taken
-- **WHEN** a teacher grades a new quiz the student never took
+- **WHEN** a teacher grades a new quiz worth points 0 and the student never took it
 - **THEN** that assignment is collected
 
 #### Scenario: Concluded course
@@ -162,15 +174,19 @@ Each assignment's due date SHALL be the date Canvas applies to that student, inc
 - **WHEN** Canvas applies no due date to the student for an assignment that has a general due date
 - **THEN** the assignment's due date is empty
 
-### Requirement: Missing is decided by the integration
-The integration SHALL mark an assignment missing when it is past the student's due date, not turned in, and expects an online submission, unless it is excused, has a custom grade status, or a teacher set a late status. A late status of missing marks it missing; any other late status does not. Being graded SHALL NOT clear missing.
+### Requirement: Missing follows Canvas
+The integration SHALL mark a collected assignment missing when, and only when, Canvas reports the student's submission as missing.
 
 #### Scenario: Past due and never turned in
 - **WHEN** an online assignment is past the student's due date and not turned in
 - **THEN** it is marked missing
 
 #### Scenario: Graded 0 without being turned in
-- **WHEN** a teacher grades a past-due online assignment 0 and the student never turned it in
+- **WHEN** a teacher grades a past-due online assignment 0, the student never turned it in, and Canvas stops reporting it missing
+- **THEN** it is collected, reported as graded with a score of 0, and not marked missing
+
+#### Scenario: Automatically graded by the late policy
+- **WHEN** Canvas's late policy grades work the student never turned in and Canvas still reports it missing
 - **THEN** it is marked missing
 
 #### Scenario: Not yet due

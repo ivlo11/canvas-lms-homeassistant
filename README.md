@@ -93,4 +93,10 @@ uv run pytest --cov
 uv run ruff check . && uv run ruff format --check .
 ```
 
+To run the checks before each commit and push, turn on the git hooks once per clone; see [docs/ci-cd.md](docs/ci-cd.md#git-hooks):
+
+```bash
+git config core.hooksPath .githooks
+```
+
 The dashboard card has its own source and tests in `frontend/`; see [docs/frontend-development.md](docs/frontend-development.md). End-to-end tests run the integration in Home Assistant containers; see [docs/e2e-tests.md](docs/e2e-tests.md). CI checks every pull request and publishes releases; see [docs/ci-cd.md](docs/ci-cd.md).

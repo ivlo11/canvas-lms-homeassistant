@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# Runs the CI checks that need no Docker. The git hooks in .githooks/ call it,
+# and it can be run by hand. See docs/ci-cd.md.
+#
+#   scripts/checks --staged   only the checks for the staged paths
+#   scripts/checks --all      every check, then the Python tests
+#
+# Checks read the working tree, not the staged snapshot.
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+CI_WORKFLOW=.github/workflows/ci.yml
+
+fail() {
+  echo "checks: $*" >&2
+  exit 1
+}
+
+# run DIR COMMAND...: run a command in DIR, and stop, naming it, if it fails.
+run() {
+  local dir=$1
+  shift
+  local shown="$*"
+  [ "$dir" = . ] || shown="(cd $dir && $*)"
+  echo "==> $shown"
+  (cd "$dir" && "$@") || fail "failed: $shown"
+}
+
+need_uv() {
+  command -v uv >/dev/null || fail "uv not found. Install uv, then run: uv sync"
+}
+
+check_python() {
+  need_uv
+  run . uv run ruff check .
+  run . uv run ruff format --check .
+}
+
+check_workflows() {
+  # actionlint exits 3 when there is nothing to check.
+  compgen -G '.github/workflows/*.y*ml' >/dev/null || return 0
+  need_uv
+  run . uv run actionlint
+}
+
+check_frontend() {
+  command -v npm >/dev/null ||
+    fail "npm not found. Install Node.js, then run: (cd frontend && npm ci)"
+  [ -d frontend/node_modules ] ||
+    fail "frontend/node_modules not found. Run: (cd frontend && npm ci)"
+  run frontend npm run typecheck
+  run frontend npm test
+  run frontend npm run check:bundle
+}
+
+# Use the CLI version CI pins, so validation is the same here and there.
+check_openspec() {
+  local version
+  version=$(sed -n \
+    's/.*npx --yes @fission-ai\/openspec@\([0-9][0-9A-Za-z.-]*\) validate .*/\1/p' \
+    "$CI_WORKFLOW") || version=
+  [[ $version =~ ^[0-9A-Za-z.-]+$ ]] ||
+    fail "can't read the OpenSpec CLI version from $CI_WORKFLOW." \
+      "Expected one step running: npx --yes @fission-ai/openspec@<version> validate ..."
+
+  local cli=(npx --yes "@fission-ai/openspec@$version")
+  if [ "$(openspec --version 2>/dev/null || true)" = "$version" ]; then
+    cli=(openspec)
+  elif ! command -v npx >/dev/null; then
+    fail "openspec $version and npx not found. Install Node.js, which includes npx."
+  fi
+  run . "${cli[@]}" validate --all --strict --no-interactive
+}
+
+check_tests() {
+  need_uv
+  run . uv run pytest
+}
+
+python='' workflows='' frontend='' openspec='' tests=''
+
+case "${1-}" in
+  --all)
+    python=1 workflows=1 frontend=1 openspec=1 tests=1
+    ;;
+  --staged)
+    # Read the list first, so that a git failure stops the script. Without
+    # renames, a moved file counts under its old path too.
+    staged=$(git -c core.quotePath=false diff --cached --name-only --no-renames)
+    while IFS= read -r path; do
+      case "$path" in
+        *.py | pyproject.toml) python=1 ;;
+      esac
+      case "$path" in
+        .github/workflows/*) workflows=1 ;;
+        frontend/* | custom_components/canvas_lms_edu/frontend/*) frontend=1 ;;
+        openspec/*) openspec=1 ;;
+      esac
+    done <<<"$staged"
+    ;;
+  *)
+    echo "usage: scripts/checks --staged | --all" >&2
+    exit 2
+    ;;
+esac
+
+# Git sets GIT_DIR, GIT_INDEX_FILE and others for hooks. Clear them, so that a
+# check that runs git can't act on the commit in progress.
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
+
+[ -z "$python" ] || check_python
+[ -z "$workflows" ] || check_workflows
+[ -z "$frontend" ] || check_frontend
+[ -z "$openspec" ] || check_openspec
+[ -z "$tests" ] || check_tests

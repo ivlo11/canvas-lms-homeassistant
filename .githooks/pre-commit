@@ -1,0 +1,3 @@
+#!/bin/sh
+# Runs the checks for the paths this commit touches. Skip with --no-verify.
+exec scripts/checks --staged

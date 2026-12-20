@@ -1,0 +1,3 @@
+#!/bin/sh
+# Runs every check that needs no Docker. Skip with --no-verify.
+exec scripts/checks --all

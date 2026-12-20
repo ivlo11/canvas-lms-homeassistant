@@ -217,10 +217,10 @@ async def test_link_term_dates_and_counts_attributes(
         assert attributes["unsubmitted_count"] == len(returned)
 
 
-async def test_missing_work_graded_zero_is_counted(
+async def test_work_graded_zero_is_unsubmitted_not_missing(
     hass: HomeAssistant, canvas: FakeCanvas, parent_entry: MockConfigEntry
 ) -> None:
-    """Online work graded 0 and never turned in counts as unsubmitted and missing."""
+    """Online work graded 0 and never turned in counts as unsubmitted only."""
     canvas.submissions[(101, ALICE["id"])] = [
         submission(
             54,
@@ -234,7 +234,7 @@ async def test_missing_work_graded_zero_is_counted(
     await setup_entry(hass, parent_entry)
     attributes = hass.states.get(ALGEBRA).attributes
     assert attributes["unsubmitted_count"] == 1
-    assert attributes["missing_count"] == 1
+    assert attributes["missing_count"] == 0
 
 
 async def test_refused_course_has_empty_counts(

@@ -175,7 +175,7 @@ def test_item_carries_every_field() -> None:
         "html_url": f"{URL}/courses/102/assignments/7",
         "submission_types": ["on_paper"],
         "locked_for_user": True,
-        "missing": False,
+        "missing": True,
         "excused": False,
         "graded": True,
         "score": 0.0,
@@ -562,6 +562,19 @@ def test_expects_online_submission(
             },
             False,
         ),
+        ({"workflow_state": "graded", "grader_id": 900, "score": 9}, True),
+        ({"workflow_state": "graded", "grader_id": 900, "score": 0.5}, True),
+        (
+            {
+                "workflow_state": "graded",
+                "grader_id": 900,
+                "score": 0,
+                "points_possible": 0,
+            },
+            True,
+        ),
+        ({"workflow_state": "graded", "score": 4, "missing": True}, False),
+        ({"workflow_state": "graded", "excused": True}, False),
     ],
     ids=[
         "unsubmitted",
@@ -572,67 +585,63 @@ def test_expects_online_submission(
         "on-paper-graded",
         "on-paper-ungraded",
         "new-quiz-graded-without-being-taken",
+        "online-graded-above-0-without-submission",
+        "online-graded-a-fraction-above-0",
+        "online-graded-0-out-of-0",
+        "late-policy-partial-credit",
+        "excused",
     ],
 )
 def test_is_turned_in(kwargs: dict, turned_in: bool) -> None:
-    """Turned in means a submission time, or graded work not expected online."""
+    """A grade counts as turned in unless online work was graded 0 or is missing."""
     assert is_turned_in(_sub(**kwargs)) is turned_in
-
-
-PAST_DUE = {"seconds_late": 3600}
 
 
 @pytest.mark.parametrize(
     ("kwargs", "missing"),
     [
-        (PAST_DUE, True),
-        ({**PAST_DUE, "workflow_state": "graded", "grader_id": 900, "score": 0}, True),
-        ({**PAST_DUE, "excused": True}, False),
-        ({**PAST_DUE, "custom_grade_status_id": 3}, False),
-        ({**PAST_DUE, "late_policy_status": "none"}, False),
-        ({**PAST_DUE, "late_policy_status": "late"}, False),
-        ({"seconds_late": 0, "late_policy_status": "missing"}, True),
-        ({**PAST_DUE, "submitted_at": "2026-11-01T00:00:00Z"}, False),
-        ({"seconds_late": 0}, False),
-        ({"seconds_late": None}, False),
-        ({**PAST_DUE, "submission_types": ["on_paper"]}, False),
+        ({"missing": True}, True),
+        ({"missing": False, "seconds_late": 3600}, False),
         (
             {
-                **PAST_DUE,
-                "submission_types": ["external_tool"],
-                "is_quiz_lti_assignment": True,
+                "missing": False,
+                "seconds_late": 3600,
+                "workflow_state": "graded",
+                "grader_id": 900,
+                "score": 0,
             },
+            False,
+        ),
+        ({"missing": True, "workflow_state": "graded", "score": 4}, True),
+        ({"missing": False, "seconds_late": 3600, "excused": True}, False),
+        (
+            {"missing": True, "seconds_late": 0, "late_policy_status": "missing"},
             True,
         ),
+        (
+            {"missing": False, "seconds_late": 3600, "late_policy_status": "none"},
+            False,
+        ),
+        ({"missing": None}, False),
     ],
     ids=[
-        "past-due",
-        "graded-0-without-being-turned-in",
+        "missing",
+        "past-due-but-not-missing",
+        "graded-0-by-a-teacher",
+        "graded-by-the-late-policy",
         "excused",
-        "custom-grade-status",
-        "late-status-none",
-        "late-status-late",
         "late-status-missing-before-due",
-        "submitted",
-        "not-yet-due",
-        "no-seconds-late",
-        "ungraded-past-due-on-paper",
-        "new-quiz",
+        "late-status-none",
+        "no-flag",
     ],
 )
 def test_is_missing(kwargs: dict, missing: bool) -> None:
-    """Each branch of the integration's missing rule, in Canvas's order."""
-    kwargs.setdefault("missing", False)
+    """Missing is Canvas's own flag, whatever the other fields say."""
     assert is_missing(_sub(**kwargs)) is missing
 
 
-def test_canvas_missing_flag_is_not_read() -> None:
-    """Canvas's own missing flag no longer decides the item's."""
-    assert is_missing(_sub(missing=True, seconds_late=0)) is False
-
-
 async def test_graded_zero_online_assignment_is_collected(canvas: FakeCanvas) -> None:
-    """Online work graded 0 without being turned in is collected as missing."""
+    """Online work graded 0 without being turned in is collected, not missing."""
     canvas.submissions[(101, ALICE["id"])] = [
         submission(
             54,
@@ -651,15 +660,18 @@ async def test_graded_zero_online_assignment_is_collected(canvas: FakeCanvas) ->
             submission_types=["on_paper"],
         ),
         submission(57, workflow_state="deleted"),
+        submission(
+            58, workflow_state="graded", grader_id=900, score=9, seconds_late=86400
+        ),
     ]
     client = await CanvasClient.async_create(URL, ALICE_TOKEN)
     data = await client.async_get_student_data(ALICE_USER)
     algebra = [i for i in data.assignments if i.course_id == 101]
     assert [(i.assignment_id, i.missing, i.graded, i.score) for i in algebra] == [
-        (54, True, True, 0.0)
+        (54, False, True, 0.0)
     ]
     assert data.courses[0].unsubmitted_count == 1
-    assert data.courses[0].missing_count == 1
+    assert data.courses[0].missing_count == 0
     per_course = [
         kw for name, kw in canvas.calls if name == "submissions_api_for_students_all"
     ]

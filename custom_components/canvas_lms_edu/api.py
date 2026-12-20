@@ -174,33 +174,25 @@ def is_turned_in(submission: Any) -> bool:
     """Return whether the student has turned in the assignment.
 
     Work Canvas recorded a submission time for is turned in. So is work graded
-    without one, unless it was meant to be handed in online.
+    without one, unless it was meant to be handed in online and either Canvas
+    calls it missing or it was graded 0. A 0 on work worth no points is not a
+    penalty, so it counts as turned in.
     """
     if submission.submitted_at is not None:
         return True
-    return submission.workflow_state == "graded" and not expects_online_submission(
-        submission.assignment
-    )
+    if submission.workflow_state != "graded":
+        return False
+    assignment = submission.assignment
+    if not expects_online_submission(assignment):
+        return True
+    if is_missing(submission) or submission.score is None:
+        return False
+    return submission.score > 0 or not assignment.points_possible
 
 
 def is_missing(submission: Any) -> bool:
-    """Return whether the assignment is missing for the student.
-
-    Canvas's ``Submission#missing?`` without its grader check, so grading work
-    the student never turned in does not clear missing. Past due is Canvas's
-    ``seconds_late``, computed for the student's own due date.
-    """
-    if submission.excused:
-        return False
-    if submission.custom_grade_status_id is not None:
-        return False
-    if submission.late_policy_status:
-        return submission.late_policy_status == "missing"
-    if submission.submitted_at is not None:
-        return False
-    if not submission.seconds_late or submission.seconds_late <= 0:
-        return False
-    return expects_online_submission(submission.assignment)
+    """Return whether Canvas reports the assignment missing for the student."""
+    return bool(submission.missing)
 
 
 def build_item(

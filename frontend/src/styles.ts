@@ -92,12 +92,20 @@ export const styles = css`
     color: var(--secondary-text-color);
     white-space: nowrap;
   }
-  .missing {
+  .missing,
+  .graded-zero {
     margin-inline-end: 6px;
     padding: 0 6px;
+    border: 1px solid transparent;
     border-radius: 8px;
     font-size: 0.75rem;
     font-weight: 500;
+  }
+  .graded-zero {
+    color: var(--primary-text-color);
+    border-color: var(--warning-color);
+  }
+  .missing {
     color: var(--text-primary-color, #fff);
     background: var(--error-color);
   }

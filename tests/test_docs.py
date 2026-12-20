@@ -37,7 +37,7 @@ async def test_example_templates(
     freezer.move_to("2026-11-15T12:00:00+00:00")
     canvas.submissions[(101, ALICE["id"])] = [
         submission(1, name="Essay", due_at="2026-11-18T12:00:00Z"),
-        submission(2, name="Excused", excused=True, missing=True),
+        submission(2, name="Excused", excused=True, seconds_late=86400),
         submission(
             3,
             name="Poster",
@@ -45,6 +45,14 @@ async def test_example_templates(
             submission_types=["on_paper"],
         ),
         submission(4, name="Late", due_at="2026-11-01T12:00:00Z", missing=True),
+        submission(
+            5,
+            name="Zeroed",
+            due_at="2026-11-01T12:00:00Z",
+            workflow_state="graded",
+            grader_id=900,
+            score=0,
+        ),
     ]
     canvas.submissions[(102, ALICE["id"])] = []
     await setup_entry(hass, alice_entry)
@@ -57,16 +65,17 @@ async def test_example_templates(
     )
 
     templates = re.findall(r"```jinja\n(.*?)```", DOCS.read_text(), re.DOTALL)
-    assert len(templates) == 3
+    assert len(templates) == 4
     rendered = [
         Template(text, hass).async_render({"canvas": response}) for text in templates
     ]
-    online, missing, soon = rendered
+    online, missing, zero, soon = rendered
     assert "Essay" in online
     assert "Late" in online
     assert "Excused" not in online
     assert "Poster" not in online
     assert missing == 1
+    assert zero == "- Alice Student: Zeroed (Algebra)"
     assert "Essay" in soon
     assert "Late" not in soon
     assert "Poster" not in soon

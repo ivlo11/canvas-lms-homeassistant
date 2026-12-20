@@ -268,13 +268,20 @@ describe("class view", () => {
     expect(text(noDue.querySelector(".points"))).toBe("100 pts");
   });
 
-  it("shows and marks missing work graded 0 without being turned in", async () => {
-    const graded = assignment(4, { name: "Unit test", due_at: "2026-11-02T12:00:00+00:00", missing: true, graded: true, score: 0 });
-    const card = await mount(fakeHass(FOUR, [...WORK, graded]));
+  it.each([
+    ["graded 0 by a teacher", { graded: true, score: 0 }, "Graded 0"],
+    ["graded 0 and still missing", { missing: true, graded: true, score: 0 }, "Graded 0"],
+    ["missing with partial credit", { missing: true, graded: true, score: 4 }, "Missing"],
+    ["missing and not graded", { missing: true }, "Missing"],
+    ["neither graded nor missing", {}, undefined],
+  ])("labels work that is %s", async (_case, fields, label) => {
+    const item = assignment(4, { name: "Unit test", due_at: "2026-11-02T12:00:00+00:00", ...fields });
+    const card = await mount(fakeHass(FOUR, [...WORK, item]));
     await open(card, "Algebra");
     const row = all(card, ".assignment").find((r) => text(r.querySelector(".name")) === "Unit test");
     expect(row).toBeDefined();
-    expect(text(row!.querySelector(".missing"))).toBe("Missing");
+    const labels = [...row!.querySelectorAll(".missing, .graded-zero")].map((el) => text(el));
+    expect(labels).toEqual(label === undefined ? [] : [label]);
   });
 
   it("marks an assignment the integration marks as missing", async () => {

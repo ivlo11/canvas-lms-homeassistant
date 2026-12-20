@@ -171,7 +171,7 @@ async def test_action_does_not_call_canvas(
 async def test_graded_zero_and_extension_are_returned(
     hass: HomeAssistant, canvas: FakeCanvas, alice_entry: MockConfigEntry
 ) -> None:
-    """Missing work graded 0 is returned graded, and due dates are the student's."""
+    """Work graded 0 is returned as not missing, with the student's due dates."""
     canvas.submissions[(101, ALICE["id"])] = [
         submission(
             54,
@@ -194,7 +194,7 @@ async def test_graded_zero_and_extension_are_returned(
         for i in (await _call(hass, alice_entry.entry_id))["assignments"]
     }
     assert (items[54]["missing"], items[54]["graded"], items[54]["score"]) == (
-        True,
+        False,
         True,
         0.0,
     )

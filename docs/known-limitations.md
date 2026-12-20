@@ -12,9 +12,14 @@ This applies to students only. A student's course grade sensors are added and re
 
 Canvas sometimes refuses to list a single course, for example one outside its access dates, while the rest of the account works. The integration skips such a course for that refresh, so its assignments are not counted or returned. The course's grade sensor remains, with empty `unsubmitted_count` and `missing_count`, and the courses card shows no assignments for it. The skip is written to the log at debug level; turn on debug logging for the integration to see which course was skipped.
 
-## Online work handed in on paper stays listed
+## Graded work with no submission in Canvas is judged by its score
 
-If a student hands in an online assignment on paper and the teacher grades it without a submission in Canvas, Canvas has no submission time for it. The integration still lists it as not turned in and may mark it missing. Its `graded` and `score` fields in the [action's response](actions.md#response) let an automation leave it out.
+When a teacher grades online work that has no submission in Canvas, Canvas doesn't say whether the student handed it in another way. The integration goes by the score:
+
+- **Above 0:** it counts as turned in and leaves the list. Partial credit a teacher gives for work that was never turned in leaves the list too.
+- **0:** it stays in the list, labelled **Graded 0** on the courses card, even if the student handed it in on paper and earned the 0.
+
+If the teacher has entered a 0 but not posted it, Canvas hides the grade but no longer reports the work missing. It's listed with no label until the grade is posted.
 
 ## An account that observes students shows only those students
 

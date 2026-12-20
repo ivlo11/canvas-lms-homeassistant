@@ -230,9 +230,11 @@ export class CanvasLmsCoursesCard extends LitElement {
           <span class="text">
             <span class="primary name">${item.name ?? "Untitled assignment"}</span>
             <span class="secondary"
-              >${item.missing
-                ? html`<span class="missing">Missing</span>`
-                : nothing}<span class="due">${due ? `Due ${due}` : ""}</span></span
+              >${item.graded && item.score === 0
+                ? html`<span class="graded-zero">Graded 0</span>`
+                : item.missing
+                  ? html`<span class="missing">Missing</span>`
+                  : nothing}<span class="due">${due ? `Due ${due}` : ""}</span></span
             >
           </span>
           ${points ? html`<span class="points">${points}</span>` : nothing}

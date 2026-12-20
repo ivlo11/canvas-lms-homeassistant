@@ -6,25 +6,21 @@ Returns every assignment the students of one Canvas account have not turned in, 
 
 ### What counts as not turned in
 
-An assignment is not turned in when Canvas has no submission time for the student, and either:
+An assignment is not turned in when Canvas has no submission time for the student, and any of these is true:
 
-- it has not been graded, or
-- it was meant to be turned in online.
+- It has not been graded.
+- It was meant to be turned in online, and Canvas reports it missing.
+- It was meant to be turned in online, is worth points, and was graded 0.
 
-So an online assignment a teacher graded 0 because the student never turned it in stays in the list, marked missing and graded. Work that is not turned in online, such as an on-paper worksheet, leaves the list once it is graded. Until then it is listed like any other assignment.
+So an online assignment a teacher graded 0 because the student never turned it in stays in the list, with `graded: true` and `score: 0`. Online work graded above 0 without a submission in Canvas, such as work handed in on paper, counts as turned in and leaves the list. Work that is not turned in online, such as an on-paper worksheet, leaves the list once it is graded.
 
 "Meant to be turned in online" follows Canvas's own rule. It covers new quizzes and any assignment whose submission types are not just one of `on_paper`, `external_tool`, `none`, `not_graded` or `wiki_page`.
 
 ### How `missing` is decided
 
-The integration decides `missing` itself, using Canvas's rules with one difference: grading work the student never turned in does not clear `missing`. In order:
+`missing` is Canvas's own flag for the student's submission. Canvas sets it when work meant to be turned in online is past the student's due date and not submitted, or when a teacher marks it missing. Excused work and work with a custom grade status are never missing.
 
-1. Excused work is not missing.
-2. Work with a custom grade status is not missing.
-3. If a teacher set a late status, the assignment is missing only if that status is *missing*. Setting it to *none* clears missing.
-4. Work with a submission time is not missing.
-5. Work not yet past the student's due date is not missing.
-6. Otherwise it is missing if it was meant to be turned in online.
+Canvas clears the flag once a teacher grades the work, so work graded 0 is not missing. To find it, look for `graded: true` and `score: 0`. If the course's late policy grades missing work automatically, Canvas keeps the flag, so that work is both graded and missing.
 
 ### Input
 
@@ -66,12 +62,12 @@ assignments:
 | `html_url` | Link to the assignment in Canvas. |
 | `submission_types` | How the assignment is turned in, for example `online_upload`, `online_quiz`, `on_paper`, `none`, `not_graded`. |
 | `locked_for_user` | `true` if the student cannot currently open or submit it. |
-| `missing` | `true` if the integration marks it missing; see [How `missing` is decided](#how-missing-is-decided). |
+| `missing` | `true` if Canvas reports it missing; see [How `missing` is decided](#how-missing-is-decided). |
 | `excused` | `true` if the student is excused from it. |
 | `graded` | `true` if the student's submission has been graded, even though it was not turned in. |
 | `score` | The student's score, or `null` if Canvas gives none. |
 
-When a course posts grades manually, Canvas hides an unposted grade from students and observers. Until the grade is posted, the assignment shows `graded: false` and `score: null`.
+When a course posts grades manually, Canvas hides an unposted grade from students and observers. Until the grade is posted, the assignment shows `graded: false` and `score: null`, and `missing: false` because Canvas clears the flag when the grade is entered.
 
 Each student's assignments are ordered by their own due date, earliest first, with undated assignments last. For an observer account, the students follow one another.
 
@@ -104,6 +100,14 @@ Count what is missing for one student:
    | selectattr('student_name', 'eq', 'Alice Student')
    | selectattr('missing')
    | list | count }}
+```
+
+List what was graded 0 without being turned in:
+
+```jinja
+{% for a in canvas.assignments if a.graded and a.score == 0 %}
+- {{ a.student_name }}: {{ a.name }} ({{ a.course_name }})
+{% endfor %}
 ```
 
 List what is due in the next seven days:

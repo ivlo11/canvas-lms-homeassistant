@@ -28,8 +28,8 @@ The action SHALL return every collected assignment, including excused, locked, u
 - **THEN** both appear in the response, with the excused flag and submission types set accordingly
 
 #### Scenario: Assignment graded without being turned in
-- **WHEN** the entry's collected assignments include an online assignment graded 0 that the student never turned in
-- **THEN** it appears in the response marked missing and graded, with a score of 0
+- **WHEN** the entry's collected assignments include an online assignment a teacher graded 0 that the student never turned in
+- **THEN** it appears in the response marked graded and not missing, with a score of 0
 
 #### Scenario: Student with an extension
 - **WHEN** a collected assignment has a due date extended for the student

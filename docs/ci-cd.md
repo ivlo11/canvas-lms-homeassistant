@@ -25,6 +25,34 @@ A job that doesn't run because an earlier stage failed shows as skipped.
 
 To require these checks before merging, add them to `main`'s branch protection in the repository settings.
 
+## Git hooks
+
+The hooks in `.githooks/` run the CI checks that need no Docker before a change leaves your machine. They're off until you turn them on, once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+They need the dev tools installed: `uv sync`, and `npm ci` in `frontend/`. If one is missing, the hook fails and prints the command to run. The setting covers all of the clone's worktrees, and each worktree needs its own install. To turn the hooks off, run `git config --unset core.hooksPath`.
+
+**pre-commit** runs only the checks for the paths in the commit. A commit that touches none of these runs nothing:
+
+| Paths | Checks |
+|---|---|
+| `*.py`, `pyproject.toml` | `ruff check` and `ruff format --check` |
+| `.github/workflows/` | `actionlint` |
+| `frontend/`, and the built bundle in `custom_components/canvas_lms_edu/frontend/` | the card's `typecheck`, `test` and `check:bundle` |
+| `openspec/` | `openspec validate --all --strict`, with the CLI version pinned in `ci.yml` |
+
+**pre-push** runs all of those checks, then `pytest`.
+
+Both stop at the first failure and name the command that failed. On a busy laptop, a commit touching every path took a few seconds and a push took 20 to 30 seconds.
+
+- To skip a hook, use `git commit --no-verify` or `git push --no-verify`.
+- To run the same checks by hand, use `scripts/checks --staged` or `scripts/checks --all`.
+- The checks read the files in your working tree, not the staged version. If you stage only part of your changes, a commit can pass here and fail in CI, or the other way around.
+- The end-to-end tests, hassfest and HACS validation run only in CI.
+
 ## End-to-end tests
 
 `e2e.yml` is called by CI and Release, and can be run by hand. Its matrix holds 2026.10.4, which has the custom element registry race, 2026.11.2, which doesn't, and `stable`, the newest Home Assistant release, so a release that breaks the card fails CI before the pins are updated. Run by hand, it takes an extra `ha_version`, to try a new Home Assistant release before adding it to the matrix. A failed job uploads the Playwright report and traces for 14 days.

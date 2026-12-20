@@ -631,7 +631,7 @@ dev = [
 [package.metadata.requires-dev]
 dev = [
     { name = "actionlint-py", specifier = ">=1.7.12.25" },
-    { name = "canvas-lms-python-client", git = "https://github.com/ivlo11/canvas-lms-python-client.git?rev=a0f096a70333b003a4feb0adc9e51ed5ec1ddda8" },
+    { name = "canvas-lms-python-client", git = "https://github.com/ivlo11/canvas-lms-python-client.git?rev=0167c3657017c814b4ed1b04fcceefe309148c5e" },
     { name = "pytest-cov" },
     { name = "pytest-homeassistant-custom-component" },
     { name = "ruff" },
@@ -640,7 +640,7 @@ dev = [
 [[package]]
 name = "canvas-lms-python-client"
 version = "1.0.0"
-source = { git = "https://github.com/ivlo11/canvas-lms-python-client.git?rev=a0f096a70333b003a4feb0adc9e51ed5ec1ddda8#a0f096a70333b003a4feb0adc9e51ed5ec1ddda8" }
+source = { git = "https://github.com/ivlo11/canvas-lms-python-client.git?rev=0167c3657017c814b4ed1b04fcceefe309148c5e#0167c3657017c814b4ed1b04fcceefe309148c5e" }
 dependencies = [
     { name = "aiohttp" },
     { name = "aiohttp-retry" },

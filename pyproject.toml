@@ -10,7 +10,7 @@ dependencies = []
 [dependency-groups]
 dev = [
     # Keep in step with the requirement in custom_components/canvas_lms_edu/manifest.json
-    "canvas_lms_python_client @ git+https://github.com/ivlo11/canvas-lms-python-client.git@a0f096a70333b003a4feb0adc9e51ed5ec1ddda8",
+    "canvas_lms_python_client @ git+https://github.com/ivlo11/canvas-lms-python-client.git@0167c3657017c814b4ed1b04fcceefe309148c5e",
     "pytest-homeassistant-custom-component",
     "pytest-cov",
     "ruff",

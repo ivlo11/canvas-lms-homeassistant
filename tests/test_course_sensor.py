@@ -151,6 +151,32 @@ async def test_identity_teacher_and_letter_grade_attributes(
     assert hass.states.get(BOB_ALGEBRA).attributes["teachers"] == []
 
 
+async def test_refresh_reads_teachers_and_student_due_date(
+    hass: HomeAssistant,
+    canvas: FakeCanvas,
+    parent_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A refresh carries the client's typed teachers and due date through."""
+    await setup_entry(hass, parent_entry)
+    canvas.courses[ALICE["id"]] = [
+        course(
+            101, "Algebra", teachers=[teacher("Ms Rivera"), teacher("Mr Okafor", 901)]
+        )
+    ]
+    canvas.submissions[(101, ALICE["id"])] = [
+        submission(
+            1,
+            due_at="2026-11-01T23:59:00Z",
+            cached_due_date="2026-11-08T18:59:00-05:00",
+        )
+    ]
+    await _tick(hass, freezer)
+    assert hass.states.get(ALGEBRA).attributes["teachers"] == ["Ms Rivera", "Mr Okafor"]
+    (item,) = parent_entry.runtime_data.data[ALICE["id"]].assignments
+    assert item.due_at == "2026-11-08T23:59:00+00:00"
+
+
 async def test_link_term_dates_and_counts_attributes(
     hass: HomeAssistant, canvas: FakeCanvas, parent_entry: MockConfigEntry
 ) -> None:

@@ -26,6 +26,7 @@ from canvas_lms_python_client.exceptions import (
     ForbiddenException,
     UnauthorizedException,
 )
+from canvas_lms_python_client.models import CourseEnrollment
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -141,22 +142,6 @@ def _iso(value: datetime | None) -> str | None:
     return value.astimezone(UTC).isoformat()
 
 
-def _parse_due(value: str | None) -> str | None:
-    """Format the student's due date, as Canvas sends it, in UTC ISO 8601.
-
-    The client types ``cached_due_date`` as a string, so it is parsed here. An
-    unparseable value is treated as no due date.
-    """
-    if not value:
-        return None
-    try:
-        parsed = datetime.fromisoformat(value)
-    except ValueError:
-        _LOGGER.debug("Ignoring unparseable due date %r", value)
-        return None
-    return _iso(parsed)
-
-
 def expects_online_submission(assignment: Any) -> bool:
     """Return whether the student is expected to hand the assignment in online.
 
@@ -207,7 +192,7 @@ def build_item(
         course_name=course.name or str(course.id),
         assignment_id=assignment.id,
         name=assignment.name,
-        due_at=_parse_due(submission.cached_due_date),
+        due_at=_iso(submission.cached_due_date),
         points_possible=assignment.points_possible,
         html_url=assignment.html_url,
         submission_types=list(assignment.submission_types or []),
@@ -220,29 +205,25 @@ def build_item(
 
 
 def teacher_names(course: Any) -> list[str]:
-    """Return the names of a course's teachers, skipping entries without one.
-
-    The client does not type this field, so it is read defensively.
-    """
-    names: list[str] = []
-    for teacher in getattr(course, "teachers", None) or []:
-        if not isinstance(teacher, dict):
-            continue
-        name = teacher.get("display_name") or teacher.get("name")
-        if isinstance(name, str) and name:
-            names.append(name)
-    return names
+    """Return the display names of a course's teachers, skipping any without one."""
+    return [
+        teacher.display_name
+        for teacher in course.teachers or []
+        if teacher.display_name
+    ]
 
 
-def student_enrollment(course: Any, student: CanvasUser) -> Any | None:
+def student_enrollment(course: Any, student: CanvasUser) -> CourseEnrollment | None:
     """Return the student's own student enrolment in a course, if listed."""
-    for enrollment in getattr(course, "enrollments", None) or []:
+    for enrollment in course.enrollments or []:
         if enrollment.type == "student" and enrollment.user_id == student.id:
             return enrollment
     return None
 
 
-def current_grade(enrollment: Any | None) -> tuple[float | None, str | None]:
+def current_grade(
+    enrollment: CourseEnrollment | None,
+) -> tuple[float | None, str | None]:
     """Return the score and letter grade Canvas shows the student.
 
     The current grading period's values are used when Canvas supplies them,

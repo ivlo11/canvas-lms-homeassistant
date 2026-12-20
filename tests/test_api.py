@@ -339,12 +339,11 @@ def _course(data: dict, items: list | None = None):
         ([teacher("Ms Rivera"), teacher("Mr Okafor", 901)], ["Ms Rivera", "Mr Okafor"]),
         ([], []),
         (None, []),
-        ([{"id": 5, "name": "Dr Fallback"}], ["Dr Fallback"]),
         ([{"id": 5}, teacher("Ms Rivera")], ["Ms Rivera"]),
     ],
 )
 def test_course_teachers(teachers: list | None, names: list[str]) -> None:
-    """Teacher names are read from display_name, then name, else skipped."""
+    """Teacher names are read from display_name; a teacher without one is skipped."""
     built = _course(course(101, "Algebra", teachers=teachers))
     assert built.id == 101
     assert built.name == "Algebra"
@@ -696,16 +695,6 @@ def test_no_due_date_for_the_student() -> None:
         _sub(due_at="2026-11-01T23:59:00Z", cached_due_date=None), algebra, ALICE_USER
     )
     assert item.due_at is None
-
-
-def test_unparseable_due_date(caplog: pytest.LogCaptureFixture) -> None:
-    """An unparseable due date is empty and logged at debug level."""
-    caplog.set_level(logging.DEBUG)
-    algebra = Course.from_dict(course(101, "Algebra"))
-    item = build_item(_sub(cached_due_date="next Tuesday"), algebra, ALICE_USER)
-    assert item.due_at is None
-    (record,) = [r for r in caplog.records if "next Tuesday" in r.message]
-    assert record.levelno == logging.DEBUG
 
 
 def test_due_date_with_offset_and_fraction() -> None:
